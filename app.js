@@ -69,7 +69,7 @@
   /* ---------- views: home ---------- */
   function header() {
     return '<header class="band"><div class="wrap"><div><p class="eyebrow">ҰБТ-ға дайындық</p><h1>Қазақстан тарихы</h1>' +
-      '<p class="lede">Ежелгі дәуірден тәуелсіз Қазақстанға дейін. Пробный тестті тапсырып, қателеріңді түсіндірмесімен көр.</p></div>' +
+      '<p class="lede">Ежелгі дәуірден тәуелсіз Қазақстанға дейін. Тақырыптық және сынама тесттерді тапсырып, қателеріңді түсіндірмесімен көр.</p></div>' +
       '<div class="facts"><div class="fact"><b>20</b><span>тапсырма</span></div><div class="fact"><b>20</b><span>балл</span></div><div class="fact"><b>∞</b><span>уақыт шектеусіз</span></div></div></div></header>';
   }
   function footer() {
@@ -82,24 +82,29 @@
     if (S.loading) body = '<div class="empty">Жүктелуде…</div>';
     else if (S.loadErr) body = '<div class="empty"><b>Нұсқалар жүктелмеді.</b><br>Интернетті тексеріп, бетті жаңартыңыз.</div>';
     else if (!list.length) body = '<div class="empty"><b>Әзірге нұсқа жоқ.</b><br>Мұғалім жаңа нұсқа қосқанда, ол осында пайда болады.</div>';
-    else body = '<div class="grid">' + list.map(function (v) {
+    else body = groupHtml(list.filter(isTopic), "Тақырыптық тесттер", "Әр тақырып бойынша 20 сұрақ · әр тестті тек 1 рет тапсыруға болады") + groupHtml(list.filter(function (v) { return !isTopic(v); }), "Сынама тесттер", "Барлық тақырыптар аралас · әр тестті тек 1 рет тапсыруға болады");
+    return header() + '<main><div class="wrap">' + body +
+      '<div class="section-title" style="margin-top:12px"><h2>Апта рейтингі</h2><span class="muted">Соңғы 7 күн · ең жақсы нәтиже, тең болса — тезірек тапсырғаны жоғары</span></div>' +
+      (S.weekLoading ? '<div class="empty">Жүктелуде…</div>' : rankTable(ranking(S.week), 15)) +
+      '<div class="section-title" style="margin-top:12px"><h2>Қалай орындау керек</h2></div>' +
+      HOWTO + "</div></main>" + footer();
+  }
+  function isTopic(v) { return /^Тақырып/.test(v.title || ""); }
+  function groupHtml(list, h, sub) {
+    if (!list.length) return "";
+    return '<div class="section-title"><h2>' + h + '</h2><span class="muted">' + sub + '</span></div><div class="grid" style="margin-bottom:18px">' + list.map(function (v) {
       var best = load("kt-best-" + v.id);
       return '<article class="card"><h3>' + esc(v.title) + '</h3><div class="meta"><span>' + (v.questions || []).length + ' тапсырма</span>' + (v.texts.length ? '<span>' + v.texts.length + ' мәтін</span>' : '') + '<span>уақыт шектеусіз</span></div>' +
         (best ? '<p class="muted" style="margin:0;font-size:14px">Сенің нәтижең: <b>' + best.score + "/" + best.total + "</b></p>" : "") +
         '<button class="btn" data-act="open" data-id="' + esc(v.id) + '">Тестті бастау</button></article>';
     }).join("") + "</div>";
-    return header() + '<main><div class="wrap">' +
-      '<div class="section-title"><h2>Пробный нұсқалар</h2><span class="muted">Бір нұсқаны бірнеше рет тапсыруға болады</span></div>' + body +
-      '<div class="section-title" style="margin-top:12px"><h2>Апта рейтингі</h2><span class="muted">Соңғы 7 күн · ең жақсы нәтиже, тең болса — тезірек тапсырғаны жоғары</span></div>' +
-      (S.weekLoading ? '<div class="empty">Жүктелуде…</div>' : rankTable(ranking(S.week), 15)) +
-      '<div class="section-title" style="margin-top:12px"><h2>Қалай орындау керек</h2></div>' +
-      '<div class="tips">' +
+  }
+  var HOWTO = '<div class="tips">' +
       '<div class="tip"><b>Сұрақты соңына дейін оқы</b><p>Жыл, есім, оқиға: сұрақ нақты нені сұрап тұрғанын анықта.</p></div>' +
       '<div class="tip"><b>Хронологияны біл</b><p>Негізгі жылдарды дәуір бойынша кестеге жазып, жиі қайтала.</p></div>' +
       '<div class="tip"><b>«ЕМЕС» сөзіне назар</b><p>«Қатысы жоқ», «дұрыс емес» деген сұрақтарда жиі қателеседі.</p></div>' +
       '<div class="tip"><b>Артығын сызып таста</b><p>Білмесең, анық қате нұсқаларды алып тастап, қалғанынан таңда.</p></div>' +
-      "</div></div></main>" + footer();
-  }
+      "</div>";
 
   /* ---------- views: start ---------- */
   function startView() {
@@ -110,7 +115,7 @@
       '<div class="meta"><span>' + v.questions.length + ' тапсырма</span>' + (v.texts.length ? '<span>' + v.texts.length + ' мәтін</span>' : '') + '<span>уақыт шектеусіз</span></div>' +
       '<p class="muted" style="margin:0">Аты-жөнің мен сыныбыңды дұрыс жаз. Әр тестті тек 1 рет тапсыруға болады. Уақыт шектелмейді, асықпай орында. Бірақ қанша уақытта тапсырғаның мұғалімге көрінеді.</p>' +
       '<div class="two"><label>Аты-жөні *<input type="text" id="s-name" required maxlength="80" value="' + esc(S.name) + '" placeholder="Мысалы: Айгерім Серікова"></label>' +
-      '<label>Сыныбы *<input type="text" id="s-klass" required maxlength="20" value="' + esc(S.klass) + '" placeholder="Мысалы: 11 А"></label></div>' +
+      '<label>Сыныбы *<select id="s-klass" required><option value="">Таңдаңыз</option>' + (cfg.classes || ["11 А", "11 Ә", "11 Б"]).map(function (k) { return '<option' + (S.klass === k ? " selected" : "") + ">" + esc(k) + "</option>"; }).join("") + "</select></label></div>" +
       (S.startMsg ? '<p class="msg err">' + esc(S.startMsg) + "</p>" : "") +
       (saved ? '<p class="msg ok">Бұл тестті бұрын бастағансың. «Жалғастыру» батырмасын бассаң, сол жерден жалғасады.</p>' : "") +
       '<div class="row"><button class="btn" type="submit">' + (saved ? "Жалғастыру" : "Тестті бастау") + "</button>" +
@@ -317,7 +322,7 @@
   function editorView() {
     var e = S.edit;
     return '<form class="panel" data-form="variant"><h2 style="font-size:24px">' + (e.id ? "Нұсқаны өңдеу" : "Жаңа нұсқа") + "</h2>" +
-      '<div class="two"><label>Атауы *<input type="text" id="e-title" maxlength="120" value="' + esc(e.title) + '" placeholder="Мысалы: Пробный тест №2"></label>' +
+      '<div class="two"><label>Атауы *<input type="text" id="e-title" maxlength="120" value="' + esc(e.title) + '" placeholder="Мысалы: Сынама тест №2"></label>' +
       '<label>Уақыты (минут)<input type="number" id="e-min" min="1" max="240" value="' + esc(e.minutes) + '"></label></div>' +
       '<label class="row" style="color:var(--ink);font-size:16px"><input type="checkbox" id="e-pub"' + (e.published ? " checked" : "") + '> Оқушыларға көрінеді</label>' +
       "<h3>Мәтіндер</h3>" + '<p class="muted" style="margin:0;font-size:14px">Тарих тестінде мәтін міндетті емес. Керек болса ғана қосыңыз (мысалы, тарихи құжат үзіндісі).</p>' +
